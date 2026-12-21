@@ -156,6 +156,7 @@ function showApp(me) {
   updatePwdBanner(Boolean(me && me.default_password));
   loadDevices();
   loadTemplate();
+  loadAdminStatus();
 }
 
 $('#login-form').addEventListener('submit', async (e) => {
@@ -197,9 +198,107 @@ function switchView(v) {
   document.body.classList.toggle('wide', v === 'template');
   if (v === 'template') renderTemplate();
   if (v === 'history') loadAudit();
-  if (v === 'devices') fitStage();
+  if (v === 'devices') { fitStage(); loadAdminStatus(); }
   if (v === 'bank' && window.BankView) window.BankView.mount();
 }
+
+/* ------------------------------------------------------------------ 家长界面版本 */
+let ADMIN_ST = null;
+
+async function loadAdminStatus() {
+  try {
+    ADMIN_ST = await api('/api/admin/status');
+  } catch {
+    return;
+  }
+  renderAdminBanner();
+}
+
+function adminBtn(act, label, cls) {
+  return `<button class="small ${cls || 'ghost'}" data-adm="${act}">${esc(label)}</button>`;
+}
+
+function renderAdminBanner() {
+  const el = $('#admin-banner');
+  if (!el) return;
+  const st = ADMIN_ST;
+  if (!st || !st.has_admin) { el.classList.add('hidden'); return; }
+  const cur = st.current || {};
+  const prev = st.prev || {};
+  const latest = st.latest || {};
+  const cv = cur.version || '未知';
+  const lv = latest.version || '';
+  let html = '';
+  let warn = false;
+
+  if (st.update_available && st.devices_ready) {
+    html = `<span class="ab-text">家长界面 <b>v${esc(cv)}</b> → 上游新版 <b>v${esc(lv)}</b>${latest.source === 'github' ? '（GitHub）' : ''}</span>`
+      + adminBtn('update', '更新界面', 'primary') + adminBtn('ignore', '忽略此版本');
+  } else if (st.update_available && !st.devices_ready) {
+    warn = true;
+    const names = (st.devices_outdated || []).map((d) => `${d.name} ${d.version || '旧版'}`).join('、');
+    html = `<span class="ab-text">家长界面 v${esc(cv)} · 设备还没到 v${esc(lv)}（${esc(names)}）—— 先升设备 App，再更新界面</span>`
+      + adminBtn('update', '仍然更新', 'warn-solid') + adminBtn('ignore', '忽略此版本');
+  } else if ((st.ui_ahead_of_device || []).length) {
+    warn = true;
+    const names = st.ui_ahead_of_device.map((d) => `${d.name} ${d.version || '旧版'}`).join('、');
+    html = `<span class="ab-text">家长界面 v${esc(cv)} 比设备新（${esc(names)}），部分页面可能报错</span>`
+      + (st.prev_available ? adminBtn('rollback', '返回上一版') : '');
+  } else if (st.prev_available) {
+    html = `<span class="ab-text">家长界面 <b>v${esc(cv)}</b> · 上一版 v${esc(prev.version || '?')}</span>`
+      + adminBtn('rollback', '返回上一版');
+  } else {
+    html = `<span class="ab-text">家长界面 <b>v${esc(cv)}</b></span>`;
+  }
+  html += adminBtn('check', '检查更新');
+  el.classList.toggle('warn', warn);
+  el.innerHTML = html;
+  el.classList.remove('hidden');
+}
+
+function reloadDevFrame() {
+  const f = $('#dev-frame');
+  const id = f && f.dataset.dev;
+  if (!f || !id) return;
+  f.dataset.dev = '';
+  f.src = `/admin/?dev=${encodeURIComponent(id)}&r=${Date.now()}`;
+}
+
+$('#admin-banner').addEventListener('click', async (e) => {
+  const b = e.target.closest('button[data-adm]');
+  if (!b) return;
+  const act = b.dataset.adm;
+  const st = ADMIN_ST || {};
+  try {
+    if (act === 'check') {
+      b.disabled = true; b.textContent = '检查中…';
+      ADMIN_ST = await api('/api/admin/check', { method: 'POST' });
+      renderAdminBanner();
+      toast((ADMIN_ST.latest && ADMIN_ST.latest.version) ? `上游最新 v${ADMIN_ST.latest.version}` : '没查到上游版本');
+    } else if (act === 'ignore') {
+      const v = (st.latest || {}).version || '';
+      ADMIN_ST = await api('/api/admin/ignore', { method: 'POST', body: { version: v } });
+      renderAdminBanner();
+      toast(`已忽略 v${v}`);
+    } else if (act === 'update') {
+      if (!st.devices_ready && !confirm(`设备还没升到 v${(st.latest || {}).version}，这个界面比设备新，部分页面可能报错。\n\n仍然更新？（之后可点「返回上一版」）`)) return;
+      b.disabled = true; b.textContent = '下载中…';
+      const res = await api('/api/admin/update', { method: 'POST' });
+      toast(`家长界面已更新到 v${res.installed.version}`);
+      await loadAdminStatus();
+      reloadDevFrame();
+    } else if (act === 'rollback') {
+      if (!confirm('返回到上一版家长界面？')) return;
+      ADMIN_ST = await api('/api/admin/rollback', { method: 'POST' });
+      toast('已返回上一版');
+      renderAdminBanner();
+      reloadDevFrame();
+    }
+  } catch (err) {
+    toast('操作失败：' + err.message);
+    renderAdminBanner();
+  }
+});
 
 /* ------------------------------------------------------------------ 设备 */
 const DEV = { cur: localStorage.getItem('hub-dev-cur') || '' };
@@ -308,6 +407,7 @@ function fitStage() {
 }
 
 window.addEventListener('resize', fitStage);
+$('#dev-frame').addEventListener('load', () => { loadAdminStatus(); });
 
 $('#dev-chips').addEventListener('click', (e) => {
   const b = e.target.closest('[data-dev]');

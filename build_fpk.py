@@ -20,7 +20,7 @@ import sys
 import tarfile
 import zlib
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 APPNAME = "sotvhub"
 PORT = 8098
 ROOT = os.path.dirname(os.path.abspath(__file__))

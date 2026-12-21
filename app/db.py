@@ -194,6 +194,16 @@ def upsert_found(items: list[dict]) -> int:
     return len(items)
 
 
+def set_device_hello(device_id: str, version: str = "", questions=None) -> None:
+    """/api/hello 探测回来只更新版本/题数，不碰 online/last_seen（避免把离线的标成在线）。"""
+    with conn() as c:
+        if questions is None:
+            c.execute("UPDATE devices SET version=? WHERE id=?", (version, device_id))
+        else:
+            c.execute("UPDATE devices SET version=?, questions=? WHERE id=?",
+                      (version, int(questions), device_id))
+
+
 def set_password(device_id: str, enc: str):
     with conn() as c:
         c.execute("UPDATE devices SET pass_enc=?, session_enc='', session_exp=0 WHERE id=?",

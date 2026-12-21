@@ -87,11 +87,14 @@ def import_apk(data: bytes) -> dict:
                 raise AdminImportError("解压后缺少 index.html 或 assets/")
 
             old = ADMIN_DIR + ".old"
+            prev = config.ADMIN_PREV_DIR
             shutil.rmtree(old, ignore_errors=True)
             if os.path.isdir(ADMIN_DIR):
+                # 旧版留作「上一版」（回退用，见 adminui.rollback）
                 os.replace(ADMIN_DIR, old)
+                shutil.rmtree(prev, ignore_errors=True)
+                os.replace(old, prev)
             os.replace(tmp, ADMIN_DIR)
-            shutil.rmtree(old, ignore_errors=True)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
@@ -303,24 +306,6 @@ def register(app, authed, raw_cookie: str, verify_session) -> None:
         if not verify_session(token):
             raise HTTPException(401, "会话已失效")
         return {"token": token, "ok": True}
-
-    @app.post("/api/admin/import")
-    async def admin_import(request: Request):
-        """上传自己的 StudyOnTV APK，解出 parent-ui 存进数据目录（一次性，之后不用再传）。"""
-        if not authed(request):
-            raise HTTPException(401, "未登录 sotv-hub")
-        body = await request.body()
-        if not body:
-            raise HTTPException(400, "请求体为空（需要 APK 文件内容）")
-        if len(body) > MAX_APK_BYTES:
-            raise HTTPException(413, "文件太大（上限 300MB）")
-        try:
-            res = import_apk(body)
-        except AdminImportError as e:
-            raise HTTPException(400, str(e)) from e
-        db.add_audit("", "", "", "", "", "admin_import", "", "",
-                     {"files": res["files"], "bytes": res["bytes"]}, "导入家长管理界面")
-        return {"ok": True, **res}
 
     @app.get("/api/state")
     def virtual_state(request: Request):

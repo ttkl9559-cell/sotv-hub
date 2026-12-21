@@ -5,7 +5,7 @@
 import os
 
 APP_NAME = "题了个题管理中心"
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 PORT = int(os.environ.get("PORT", "8098"))
 DEVICE_PORT = 8099
@@ -21,6 +21,9 @@ BANK_JSON = os.path.join(BANK_DIR, "questions.json")
 # 家长管理界面（StudyOnTV parent-ui 的构建产物）不进仓库也不随包发，
 # 首次使用时由用户上传自己的 StudyOnTV APK 解出来放这里（/api/admin/import）。
 ADMIN_DIR = os.path.join(DATA_DIR, "admin")
+# 上一版界面（回退用）+ 版本状态（当前/上一版/最新/忽略）
+ADMIN_PREV_DIR = os.path.join(DATA_DIR, "admin.prev")
+ADMIN_STATE = os.path.join(DATA_DIR, "admin_state.json")
 BACKUP_DIR = os.path.join(DATA_DIR, "backup")
 BANK_SOURCE_NAME = "NAS 总题库"
 BANK_MAX_ITEMS = 50000

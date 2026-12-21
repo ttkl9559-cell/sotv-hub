@@ -1,0 +1,21 @@
+// 刷新当前页面并重新截「家长界面版本条」（场景 B/C 复用）
+import { writeFileSync } from 'node:fs';
+const PORT = process.argv[2] || '9229';
+const NAME = process.argv[3] || 'shot';
+const outDir = process.argv[4] || 'shots';
+const targets = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json();
+const page = targets.find((t) => t.type === 'page');
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+await new Promise((r) => ws.addEventListener('open', r, { once: true }));
+let id = 0; const pending = new Map();
+ws.addEventListener('message', (ev) => { const m = JSON.parse(ev.data); if (m.id && pending.has(m.id)) { const p = pending.get(m.id); pending.delete(m.id); m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); } });
+const send = (method, params = {}) => { const mid = ++id; ws.send(JSON.stringify({ id: mid, method, params })); return new Promise((res, rej) => pending.set(mid, { resolve: res, reject: rej })); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const js = async (e, ap = true) => (await send('Runtime.evaluate', { expression: e, awaitPromise: ap, returnByValue: true })).result?.value;
+await send('Page.enable'); await send('Runtime.enable');
+await send('Page.reload'); await sleep(2500);
+console.log(NAME, 'banner:', await js(`document.querySelector('#admin-banner')?.innerText.replace(/\\n/g,' | ').slice(0,200)`));
+const { data } = await send('Page.captureScreenshot', { format: 'png' });
+writeFileSync(`${outDir}/${NAME}.png`, Buffer.from(data, 'base64'));
+console.log('saved', NAME);
+ws.close(); process.exit(0);

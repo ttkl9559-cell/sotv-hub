@@ -30,6 +30,19 @@ sotv-hub **不内置** StudyOnTV 的家长端界面。它是 StudyOnTV（chadyi�
 - **命令行**：`HUB=http://<NAS_IP>:8098 HUB_PASSWORD=<口径> bash tools/import_admin.sh app.apk`
   （离线时也可 `bash tools/import_admin.sh app.apk --dir <数据目录>/admin` 直接解压）
 
+## 家长界面的版本管理
+
+- **自动检测**：启动 1 分钟后 + 每 6 小时，pgyer（主，国内直连）→ GitHub（备）查上游最新版，只记录不下载。
+- **分级提示**（设备页顶部一条）：
+  - 所有设备已 ≥ 新版：`家长界面 v0.5.2 → 上游新版 v0.7.3 [更新界面] [忽略此版本]`
+  - 还有设备没升：`设备还没到 v0.7.3（MiTV-MFTR0 0.5.19）—— 先升设备 App，再更新界面 [仍然更新]`
+  - 界面比设备新：`家长界面 v0.7.3 比设备新（…），部分页面可能报错 [返回上一版]`
+- **为什么要等设备**：0.7.3 的家长界面比 0.5.2 多调 22 个 `/api/...`（遥控 / 错题池 / 日报 / update-install …），旧设备上没有这些接口会 404。
+- **返回上一版**：更新时旧界面自动留在 `data/admin.prev/`，随时可互换回去；回退掉的版本记 `ignored`，不会马上又弹更新。再点「更新」又能升级回来。
+- **状态文件**：`data/admin_state.json`（current / prev / ignored / latest）。
+
+接口：`GET /api/admin/status`、`POST /api/admin/check`、`POST /api/admin/update`、`POST /api/admin/rollback`、`POST /api/admin/ignore`、`POST /api/admin/import`。
+
 ## 部署方式
 
 ### 方式一：飞牛应用（fpk）
@@ -79,6 +92,7 @@ sotv-hub/
 │   ├── bank.py         总题库：导入/预检/发布/同步/回读
 │   ├── panel.py        设备家长后台代理（/dapi/<id>/*）
 │   ├── embedded.py     内嵌 admin 界面 + 虚拟设备接口 + APK 导入
+│   ├── adminui.py      家长界面版本管理（检测/更新/回退/忽略/定时）
 │   ├── backup.py       每日备份
 │   ├── config.py       常量与字段白名单
 │   └── static/

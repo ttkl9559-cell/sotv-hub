@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import apply as applier
-from . import backup, bank, client, config, crypto, db, discover, template
+from . import adminui, backup, bank, client, config, crypto, db, discover, template
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("sotv-hub")
@@ -126,10 +126,12 @@ async def lifespan(_: FastAPI):
     if bank.public_url():
         log.info("题库发布地址 %s", bank.public_url())
     task = asyncio.create_task(backup.loop())
+    task_ui = asyncio.create_task(adminui.loop())
     try:
         yield
     finally:
         task.cancel()
+    task_ui.cancel()
 
 
 app = FastAPI(title="sotv-hub", version=config.VERSION, docs_url=None, redoc_url=None,
@@ -504,3 +506,4 @@ from . import panel  # noqa: E402
 
 embedded.register(app, authed, COOKIE_NAME, _verify)
 panel.register(app, authed)
+adminui.register(app, authed)

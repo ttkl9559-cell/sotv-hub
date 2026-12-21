@@ -555,3 +555,23 @@ body.wide .banner { max-width: none; }
   .dev-chip .nm { max-width: 110px; }
   .dev-bar { padding: 8px 10px; }
 }
+
+/* ---------- 家长界面版本条 ---------- */
+.banner.admin-banner {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+@media (prefers-color-scheme: dark) {
+  .banner.admin-banner { background: #172554; border-color: #1e3a8a; color: #93c5fd; }
+}
+.banner.admin-banner.warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+@media (prefers-color-scheme: dark) {
+  .banner.admin-banner.warn { background: #3b2f13; border-color: #854d0e; color: #fcd34d; }
+}
+.admin-banner .ab-text { flex: 1 1 320px; min-width: 0; }
+.admin-banner button.small { padding: 4px 11px; font-size: 12.5px; }
