@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>题了个题管理中心</title>
+<link rel="stylesheet" href="/static/app.css?v=0.7.0">
+</head>
+<body>
+
+<div id="login" class="login-wrap hidden">
+  <form id="login-form" class="login-card" autocomplete="on">
+    <h1>题了个题管理中心</h1>
+    <p class="muted">局域网设备与题库管理</p>
+    <input type="password" id="login-pwd" placeholder="访问口令" autocomplete="current-password" required>
+    <button type="submit" class="primary">进入</button>
+    <div id="login-msg" class="err"></div>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <div class="brand">题了个题管理中心</div>
+    <nav>
+      <button data-view="devices" class="active">设备</button>
+      <button data-view="bank">题库</button>
+      <button data-view="history">历史</button>
+    </nav>
+    <div class="spacer"></div>
+    <span id="net" class="muted"></span>
+    <button id="btn-pwd" class="ghost small">改口令</button>
+    <button id="btn-logout" class="ghost small">退出</button>
+  </header>
+
+  <div id="pwd-banner" class="banner hidden">
+    <span>正在使用默认口令 <b>000000</b>，同网段任何设备（包括孩子的平板）都能登进来改设置。</span>
+    <button id="btn-banner-fix" class="small warn-solid">立即修改</button>
+    <button id="btn-banner-hide" class="ghost small">本次不再提示</button>
+  </div>
+
+  <main>
+    <section id="view-devices">
+      <div class="dev-bar">
+        <div id="dev-chips" class="dev-chips"></div>
+        <span class="spacer"></span>
+        <button id="btn-dev-pwd" class="ghost small" disabled>补密码</button>
+        <button id="btn-dev-reload" class="ghost small" disabled>重载</button>
+        <button id="btn-dev-open" class="ghost small" disabled>新窗口</button>
+        <button id="btn-dev-del" class="ghost small" disabled>移除</button>
+        <button id="btn-scan" class="primary small">扫描局域网</button>
+      </div>
+      <div id="dev-stage" class="dev-stage">
+        <div id="dev-placeholder" class="dev-empty"></div>
+        <iframe id="dev-frame" class="hidden" title="设备家长后台" allow="clipboard-write"></iframe>
+      </div>
+    </section>
+
+    <section id="view-template" class="hidden">
+      <div class="toolbar">
+        <button id="btn-collect" class="ghost">从设备采集模板</button>
+        <button id="btn-preview-tpl" class="ghost">预览将改动</button>
+        <button id="btn-reload-admin" class="ghost">重载界面</button>
+        <span id="tpl-hint" class="muted">
+          这就是设备自己的家长管理界面。在这里改的只是「全屋模板」草稿，点界面右上角保存即可，不会动任何设备。
+        </span>
+      </div>
+      <div class="frame-wrap">
+        <iframe id="admin-frame" title="家长管理（模板模式）" loading="lazy"></iframe>
+      </div>
+    </section>
+
+    <section id="view-history" class="hidden">
+      <div class="toolbar">
+        <button id="btn-refresh-audit" class="primary">刷新</button>
+        <label class="muted" style="display:flex;gap:6px;align-items:center">
+          <input type="checkbox" id="audit-only-changes"> 只看实际改动
+        </label>
+      </div>
+      <div id="audit"></div>
+    </section>
+
+    <section id="view-bank" class="hidden">
+      <div class="toolbar">
+        <button id="btn-bank-publish" class="primary">发布题库</button>
+        <button id="btn-bank-sync" class="ghost">发布并同步到设备</button>
+        <button id="btn-bank-pull" class="ghost">从设备导入</button>
+        <button id="btn-bank-import" class="ghost">导入 JSON</button>
+        <button id="btn-bank-check" class="ghost">预检</button>
+        <input type="file" id="bank-file" accept=".json,application/json" hidden>
+        <span id="bank-hint" class="muted"></span>
+      </div>
+      <div id="bank-stats" class="bank-stats"></div>
+      <div class="bank-grid">
+        <div class="bank-main">
+          <div class="toolbar">
+            <input id="bank-search" class="input" placeholder="搜题干">
+            <select id="bank-subject" class="input"></select>
+            <select id="bank-level" class="input"></select>
+            <span class="spacer"></span>
+            <span id="bank-count" class="muted"></span>
+          </div>
+          <div id="bank-table"></div>
+        </div>
+        <aside class="bank-side">
+          <h3>设备同步状态</h3>
+          <div id="bank-status"></div>
+          <p class="muted small" style="margin-top:10px">
+            设备每 15 分钟自己拉一次；点「同步」会立刻触发。设备端是只读快照。
+          </p>
+        </aside>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-head"><span id="modal-title"></span><button id="modal-close" class="ghost small">关闭</button></div>
+    <div id="modal-body" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="/static/app.js?v=0.7.0"></script>
+<script src="/static/bank.js?v=0.7.0"></script>
+</body>
+</html>

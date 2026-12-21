@@ -1,0 +1,7 @@
+# 全部按 LF 存取：tools/*.sh 和 build_fpk.py 里内嵌的 cmd 脚本都要求 LF，
+# Windows 上 autocrlf 会把它们变成 CRLF，导致 bash 报 "$'\r': command not found"、
+# 打出来的 fpk 里脚本也带 CR。
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.fpk binary

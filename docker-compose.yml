@@ -1,0 +1,22 @@
+services:
+  sotv-hub:
+    build: .
+    image: sotv-hub:latest
+    container_name: sotv-hub
+    # host 网络：UDP 18099 广播发现需要；同时容器可直接看到局域网设备
+    network_mode: host
+    restart: unless-stopped
+    # 不需要 root，只需要读写挂载的 data 目录
+    user: "1000:1000"
+    environment:
+      TZ: Asia/Shanghai
+      # 仅首次启动时作为初始口令；之后口令存在数据库里，请在网页上「改口令」。
+      # 默认 000000，第一次登录后请立刻修改。
+      HUB_PASSWORD: "${HUB_PASSWORD:-000000}"
+      # 局域网前缀，留空则自动探测
+      SUBNET: ""
+      PORT: "8098"
+      # 可选：指定数据目录（默认 ./data）
+      # DATA_DIR: "/app/data"
+    volumes:
+      - /vol7/1000/Docker/sotv-hub/data:/app/data

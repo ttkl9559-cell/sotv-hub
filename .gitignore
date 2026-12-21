@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.venv/
+data/
+dist/
+vendor/
+preview/
+shots/
+*.fpk
+
+# 家长界面（StudyOnTV 的产物）不进仓库，运行时由自己的 APK 导入到 data/admin
+app/static/admin/
